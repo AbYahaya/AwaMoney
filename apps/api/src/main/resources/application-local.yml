@@ -1,0 +1,16 @@
+# Local development profile overrides (detailed health output, local recovery/invite token exposure).
+management:
+  endpoint:
+    health:
+      show-details: always
+
+app:
+  auth:
+    expose-local-recovery-token: true
+  invitations:
+    expose-local-invite-token: true
+
+logging:
+  level:
+    com.awamoney.api: DEBUG
+    org.flywaydb: INFO

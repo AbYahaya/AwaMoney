@@ -1,0 +1,90 @@
+# GitHub Actions CI pipeline validating compose config, backend tests, and frontend build.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  repo-baseline:
+    name: Repo & Compose Baseline
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose configuration
+        run: docker compose config -q
+
+      - name: Verify no .env file is committed
+        run: |
+          if git ls-files --error-unmatch .env >/dev/null 2>&1; then
+            echo "ERROR: .env must not be committed to git."
+            exit 1
+          fi
+
+      - name: Verify local env script syntax
+        run: bash -n infra/local/verify-env.sh
+
+  backend-api:
+    name: Backend API (Spring Boot)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check if apps/api is initialized
+        id: check
+        run: |
+          if [ -f "apps/api/pom.xml" ]; then
+            echo "initialized=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "initialized=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Java 21
+        if: steps.check.outputs.initialized == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Run Maven tests
+        if: steps.check.outputs.initialized == 'true'
+        working-directory: apps/api
+        run: ./mvnw -B verify
+
+  frontend-web:
+    name: Frontend Web (Next.js)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check if apps/web is initialized
+        id: check
+        run: |
+          if [ -f "apps/web/package.json" ]; then
+            echo "initialized=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "initialized=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Node.js
+        if: steps.check.outputs.initialized == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install, lint, and build
+        if: steps.check.outputs.initialized == 'true'
+        working-directory: apps/web
+        run: |
+          npm ci
+          npm run lint
+          npm run build

@@ -1,0 +1,42 @@
+# Git ignore rules for AwaMoney monorepo (Java/Maven, Next.js/Node, local .env secrets).
+# Environment files & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Java / Maven / Spring Boot (apps/api)
+apps/api/target/
+apps/api/.mvn/wrapper/maven-wrapper.jar
+*.class
+hs_err_pid*
+
+# Node / Next.js (apps/web)
+node_modules/
+apps/web/.next/
+apps/web/out/
+apps/web/build/
+apps/web/coverage/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.tsbuildinfo
+next-env.d.ts
+
+# Logs & local artifacts
+*.log
+logs/
+tmp/
+build/
